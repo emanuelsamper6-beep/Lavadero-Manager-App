@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lavadero Pro 4.0 - Calendario</title>
+    <style>
+        :root {
+            --primary: #3b82f6;
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --success: #22c55e;
+            --whatsapp: #25D366;
+            --warning: #eab308;
+            --danger: #ef4444;
+            --pending: #f59e0b;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0 0 70px 0; /* Padding bottom para el menu fijo */
+        }
+
+        .container { max-width: 900px; width: 100%; margin: 0 auto; padding: 20px; box-sizing: border-box;}
+        
+        /* Navegación Inferior Fija */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background-color: var(--card);
+            border-top: 1px solid #334155;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            z-index: 100;
+        }
+        .nav-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .nav-btn.active { color: var(--primary); }
+        .nav-icon { font-size: 1.5rem; margin-bottom: 5px; }
+
+        /* SECCIONES (Tabs) */
+        .section-view { display: none; animation: fadeIn 0.3s; }
+        .section-view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* KPI Cards */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        .card {
+            background-color: var(--card);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+        .card p { margin: 5px 0 0 0; font-size: 1.2rem; font-weight: bold; }
+        .card small { font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; }
+
+        /* Form */
+        .input-group {
+            background-color: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        @media (max-width: 600px) { .input-group { grid-template-columns: 1fr; } }
+
+        input, select, button {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background-color: #334155;
+            color: white;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        button.main-btn {
+            background-color: var(--primary);
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            grid-column: span 2;
+        }
+        @media (max-width: 600px) { button.main-btn { grid-column: span 1; } }
+
+        /* Tablas */
+        .table-container { overflow-x: auto; background-color: var(--card); border-radius: 12px; padding: 10px; margin-bottom: 20px;}
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; min-width: 300px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #334155; }
+        th { color: #94a3b8; }
+
+        .btn-action { padding: 5px 10px; border-radius: 5px; text-decoration: none; cursor: pointer; border: none; font-size: 0.8rem; margin-right: 5px; display: inline-block;}
+        .btn-wa { background-color: var(--whatsapp); color: white; }
+        .btn-check { background-color: var(--success); color: white; }
+        .btn-del { border: 1px solid var(--danger); color: var(--danger); background: transparent; }
+
+        /* CALENDARIO */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: 60px repeat(7, 1fr); /* Hora + 7 días */
+            overflow-x: auto;
+            gap: 2px;
+            background-color: #334155;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+        .cal-header {
+            background-color: var(--card);
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+            position: sticky;
+            top: 0;
+        }
+        .cal-cell {
+            background-color: var(--bg);
+            min-height: 60px;
+            padding: 5px;
+            font-size: 0.75rem;
+            border-right: 1px solid #1e293b;
+            border-bottom: 1px solid #1e293b;
+            position: relative;
+        }
+        .cal-time {
+            background-color: var(--card);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+        /* Eventos en Calendario */
+        .cal-event {
+            border-radius: 4px;
+            padding: 4px;
+            margin-bottom: 2px;
+            color: white;
+            font-size: 0.7rem;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .event-auto { background-color: rgba(59, 130, 246, 0.8); border-left: 3px solid var(--primary); }
+        .event-chata { background-color: rgba(239, 68, 68, 0.8); border-left: 3px solid var(--danger); }
+        
+        .cal-free {
+            width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0;
+            cursor: pointer;
+            color: var(--success);
+            font-weight: bold;
+        }
+        .cal-free:hover { opacity: 1; background-color: rgba(34, 197, 94, 0.1); }
+
+    </style>
+</head>
+<body>
+
+    <div id="section-home" class="section-view active container">
+        <h2 style="text-align:center; border:none; margin-top:10px;">💵 Caja & Turnos</h2>
+
+        <div class="dashboard">
+            <div class="card">
+                <small>POR COBRAR</small>
+                <p id="totalPending" style="color:var(--pending)">$0</p>
+            </div>
+            <div class="card">
+                <small>MI SUELDO (50%)</small>
+                <p id="totalSalary" style="color:var(--success)">$0</p>
+            </div>
+            <div class="card">
+                <small>FUTURO (40%)</small>
+                <p id="totalFuture" style="color:var(--warning)">$0</p>
+            </div>
+        </div>
+
+        <div class="input-group" id="formSection">
+            <h3 style="grid-column: span 2; margin:0; font-size:1rem; color:#94a3b8;">Nuevo Turno</h3>
+            <input type="date" id="washDate">
+            <input type="time" id="washTime" value="09:00">
+            <input type="text" id="clientName" placeholder="Nombre Cliente">
+            <input type="number" id="clientPhone" placeholder="Teléfono">
+            <select id="vehicleType" onchange="updatePrice()">
+                <option value="Auto">Auto ($20k)</option>
+                <option value="Chata">Chata ($25k)</option>
+            </select>
+            <input type="number" id="price" value="20000">
+            <button class="main-btn" onclick="addWash()">+ CONFIRMAR TURNO</button>
+        </div>
+
+        <h3>⏳ Próximos (Pendientes)</h3>
+        <div class="table-container">
+            <table id="pendingTable">
+                <thead><tr><th>Cuándo</th><th>Cliente</th><th>Acción</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <h3>✅ Terminados (Caja)</h3>
+        <div class="table-container">
+            <table id="completedTable">
+                <thead><tr><th>Fecha</th><th>Ganancia</th><th>Acción</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="section-calendar" class="section-view container">
+        <h2 style="text-align:center; border:none; margin-top:10px;">📅 Disponibilidad (7 Días)</h2>
+        <p style="text-align:center; font-size:0.8rem; color:#94a3b8;">Tocá un espacio libre para agendar</p>
+        
+        <div class="table-container" style="background:none; padding:0;">
+            <div class="calendar-grid" id="calendarGrid">
+                </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-btn active" onclick="switchTab('home')" id="btn-home">
+            <span class="nav-icon">🏠</span>
+            Caja
+        </button>
+        <button class="nav-btn" onclick="switchTab('calendar')" id="btn-calendar">
+            <span class="nav-icon">📅</span>
+            Calendario
+        </button>
+    </nav>
+
+    <script>
+        // --- LOGICA ---
+        let washes = JSON.parse(localStorage.getItem('lavaderoData_v3')) || [];
+
+        // Inicializar
+        document.getElementById('washDate').valueAsDate = new Date();
+        renderHome();
+        
+        // --- NAVEGACIÓN ---
+        function switchTab(tabName) {
+            // Ocultar todo
+            document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            
+            // Mostrar seleccionado
+            document.getElementById(`section-${tabName}`).classList.add('active');
+            document.getElementById(`btn-${tabName}`).classList.add('active');
+
+            if(tabName === 'calendar') renderCalendar();
+        }
+
+        // --- FUNCIONES HOME ---
+        function updatePrice() {
+            const type = document.getElementById('vehicleType').value;
+            const price = document.getElementById('price');
+            if(type === 'Auto') price.value = 20000;
+            if(type === 'Chata') price.value = 25000;
+        }
+
+        function addWash() {
+            const date = document.getElementById('washDate').value;
+            const time = document.getElementById('washTime').value;
+            const client = document.getElementById('clientName').value;
+            const phone = document.getElementById('clientPhone').value;
+            const type = document.getElementById('vehicleType').value;
+            const price = parseFloat(document.getElementById('price').value);
+
+            if (!client || !price || !date) { alert("Faltan datos"); return; }
+
+            const dateObj = new Date(date + 'T00:00:00');
+            const dateDisplay = dateObj.toLocaleDateString('es-AR', {day: '2-digit', month: '2-digit'});
+
+            const newWash = {
+                id: Date.now(),
+                dateStr: date, // YYYY-MM-DD
+                time: time,    // HH:MM
+                displayDate: dateDisplay,
+                client, phone, type, price,
+                status: 'pending',
+                costs: price * 0.10,
+                future: price * 0.40,
+                salary: price * 0.50
+            };
+
+            washes.push(newWash);
+            saveData();
+            renderHome();
+            
+            // Limpiar inputs
+            document.getElementById('clientName').value = '';
+            document.getElementById('clientPhone').value = '';
+            alert("Turno Agendado!");
+        }
+
+        function completeWash(id) {
+            const index = washes.findIndex(w => w.id === id);
+            if(index !== -1) {
+                washes[index].status = 'done';
+                saveData();
+                renderHome();
+            }
+        }
+
+        function deleteWash(id) {
+            if(confirm('¿Borrar?')) {
+                washes = washes.filter(w => w.id !== id);
+                saveData();
+                renderHome();
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('lavaderoData_v3', JSON.stringify(washes));
+        }
+
+        function renderHome() {
+            // Ordenar por fecha
+            washes.sort((a, b) => (a.dateStr + a.time).localeCompare(b.dateStr + b.time));
+
+            const pendingBody = document.querySelector('#pendingTable tbody');
+            const completedBody = document.querySelector('#completedTable tbody');
+            pendingBody.innerHTML = ''; completedBody.innerHTML = '';
+
+            let sums = { pending: 0, salary: 0, future: 0 };
+
+            washes.forEach(wash => {
+                if (wash.status === 'pending') {
+                    sums.pending += wash.price;
+                    const waLink = `https://wa.me/${wash.phone}?text=${encodeURIComponent(`Hola ${wash.client}, te recuerdo tu turno hoy ${wash.time}hs.`)}`;
+                    pendingBody.innerHTML += `
+                        <tr>
+                            <td>${wash.displayDate} <br> <strong>${wash.time}</strong></td>
+                            <td>${wash.client} (${wash.type})</td>
+                            <td>
+                                <a href="${waLink}" target="_blank" class="btn-action btn-wa">📲</a>
+                                <button class="btn-action btn-check" onclick="completeWash(${wash.id})">✔</button>
+                                <button class="btn-action btn-del" onclick="deleteWash(${wash.id})">X</button>
+                            </td>
+                        </tr>`;
+                } else {
+                    sums.salary += wash.salary;
+                    sums.future += wash.future;
+                    completedBody.innerHTML += `
+                        <tr>
+                            <td>${wash.displayDate}</td>
+                            <td style="color:var(--success)">$${wash.salary}</td>
+                            <td><button class="btn-action btn-del" onclick="deleteWash(${wash.id})">X</button></td>
+                        </tr>`;
+                }
+            });
+
+            document.getElementById('totalPending').innerText = `$${sums.pending.toLocaleString()}`;
+            document.getElementById('totalSalary').innerText = `$${sums.salary.toLocaleString()}`;
+            document.getElementById('totalFuture').innerText = `$${sums.future.toLocaleString()}`;
+        }
+
+        // --- FUNCIONES CALENDARIO ---
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            // 1. Generar columnas (Próximos 7 días)
+            const days = [];
+            for(let i=0; i<7; i++) {
+                const d = new Date();
+                d.setDate(d.getDate() + i);
+                days.push({
+                    dateStr: d.toISOString().split('T')[0],
+                    label: d.toLocaleDateString('es-AR', {weekday:'short', day:'numeric'})
+                });
+            }
+
+            // Header Celda vacía (esquina)
+            grid.innerHTML += `<div class="cal-header">Hr</div>`;
+            // Header Días
+            days.forEach(d => {
+                grid.innerHTML += `<div class="cal-header">${d.label}</div>`;
+            });
+
+            // 2. Generar Filas (Horas 08:00 a 20:00)
+            const hours = ["08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00"];
+
+            hours.forEach(time => {
+                // Celda Hora
+                grid.innerHTML += `<div class="cal-time">${time}</div>`;
+
+                // Celdas Días
+                days.forEach(day => {
+                    // Buscar si hay turno
+                    const match = washes.find(w => w.dateStr === day.dateStr && w.time === time && w.status === 'pending');
+                    
+                    let content = '';
+                    if(match) {
+                        const styleClass = match.type === 'Auto' ? 'event-auto' : 'event-chata';
+                        content = `<div class="cal-event ${styleClass}">${match.client}</div>`;
+                    } else {
+                        // Botón Libre
+                        content = `<div class="cal-free" onclick="bookSlot('${day.dateStr}', '${time}')">+</div>`;
+                    }
+
+                    grid.innerHTML += `<div class="cal-cell">${content}</div>`;
+                });
+            });
+        }
+
+        function bookSlot(dateStr, time) {
+            // Llenar formulario Home
+            document.getElementById('washDate').value = dateStr;
+            document.getElementById('washTime').value = time;
+            
+            // Volver al home y hacer foco
+            switchTab('home');
+            document.getElementById('clientName').focus();
+            
+            // Scroll suave hacia arriba
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+    </script>
+</body>
+</html>
